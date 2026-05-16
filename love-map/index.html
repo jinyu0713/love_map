@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>恋迹 · 时光地图</title>
+    <script type="text/javascript">
+        window._AMapSecurityConfig = {
+            securityJsCode: '1dffe6dae8f0777e367f0614eb6423d0'
+        };
+    </script>
+    <script type="text/javascript" src="https://webapi.amap.com/maps?v=2.0&key=6e216ae843d424bb803f6ef28b841fd8&plugin=AMap.Geocoder,AMap.PlaceSearch"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: linear-gradient(145deg, #fef9f0 0%, #eef2fa 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+            padding: 16px;
+            color: #1e2a3a;
+            font-size: 15px;
+            line-height: 1.4;
+        }
+        .app-container { max-width: 1200px; margin: 0 auto; }
+        .hero { margin-bottom: 20px; padding: 0 4px; }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #2c3e4f, #4a6a8a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 4px;
+        }
+        .subhead {
+            font-size: 0.8rem;
+            color: #6a7e9c;
+            border-left: 2px solid #9bb5d0;
+            padding-left: 12px;
+            margin-top: 4px;
+        }
+        .glass-card {
+            background: rgba(255, 255, 250, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+        }
+        .map-wrapper {
+            position: relative;
+            border-radius: 24px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        #mapContainer {
+            width: 100%;
+            height: 45vh;
+            min-height: 280px;
+            background: #eef2f7;
+        }
+        .float-buttons {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            display: flex;
+            gap: 8px;
+            z-index: 20;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        .btn-soft {
+            background: rgba(255, 255, 245, 0.9);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 40px;
+            padding: 8px 14px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #2c4c6e;
+            cursor: pointer;
+            transition: 0.15s;
+            white-space: nowrap;
+        }
+        .btn-soft:active { transform: scale(0.96); background: rgba(255, 255, 245, 1); }
+        .btn-primary {
+            background: rgba(100, 140, 180, 0.3);
+            border-color: rgba(100, 140, 180, 0.5);
+            color: #2a577b;
+        }
+        .map-tip {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            background: rgba(30, 40, 50, 0.6);
+            backdrop-filter: blur(4px);
+            border-radius: 30px;
+            padding: 4px 10px;
+            font-size: 0.65rem;
+            color: #f0f4fa;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .two-columns {
+            display: flex;
+            gap: 16px;
+            flex-direction: column;
+        }
+        .left-col, .right-col { width: 100%; }
+        .recent-card, .challenge-card { padding: 16px; }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: #2a4b6e;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .scroll-area {
+            max-height: 280px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 4px;
+        }
+        .group-item {
+            background: rgba(255, 255, 250, 0.7);
+            border-radius: 18px;
+            border: 1px solid rgba(220, 230, 245, 0.6);
+            overflow: hidden;
+        }
+        .group-header {
+            padding: 10px 14px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #3a5a78;
+            background: rgba(255, 255, 245, 0.5);
+        }
+        .group-header span { word-break: break-word; flex: 1; }
+        .group-content {
+            display: none;
+            padding: 10px;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .group-content.show { display: flex; }
+        .group-desc {
+            font-size: 0.7rem;
+            color: #7a8ea8;
+            margin-bottom: 6px;
+            padding: 0 4px;
+        }
+        .memory-item {
+            background: rgba(255, 255, 250, 0.7);
+            border-radius: 16px;
+            padding: 10px 12px;
+            cursor: pointer;
+            border: 1px solid rgba(220, 230, 245, 0.6);
+        }
+        .memory-title {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #3a5a78;
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .memory-date {
+            font-size: 0.65rem;
+            color: #7d8fa8;
+            margin-top: 4px;
+        }
+        .category-tag {
+            font-size: 0.6rem;
+            background: #eef2f7;
+            padding: 2px 8px;
+            border-radius: 30px;
+            color: #4a6f8f;
+            white-space: nowrap;
+        }
+        .empty-placeholder {
+            text-align: center;
+            padding: 16px;
+            color: #8a9bb0;
+            font-size: 0.8rem;
+        }
+        .challenge-item {
+            background: rgba(255, 255, 250, 0.7);
+            border-radius: 18px;
+            padding: 10px 14px;
+            cursor: pointer;
+            border: 1px solid rgba(220, 230, 245, 0.6);
+        }
+        .challenge-title {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #3a5a78;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .small-btn {
+            background: #eef2f7;
+            border: 1px solid #dce5ef;
+            border-radius: 40px;
+            padding: 6px 14px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            color: #3a5a78;
+            transition: 0.1s;
+        }
+        .small-btn:active { transform: scale(0.96); }
+        .danger-btn {
+            background: #ffe8e8;
+            border-color: #f5cccc;
+            color: #b16262;
+        }
+        .inline-icon {
+            cursor: pointer;
+            margin-left: 6px;
+            font-size: 0.75rem;
+        }
+        .group-actions { display: flex; gap: 6px; align-items: center; }
+        .modal-mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(20, 30, 40, 0.4);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+            padding: 16px;
+        }
+        .modal-mask.active { visibility: visible; opacity: 1; }
+        .modal-glass {
+            background: rgba(255, 253, 248, 0.98);
+            backdrop-filter: blur(20px);
+            border-radius: 28px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 245, 0.9);
+            box-shadow: 0 20px 35px -15px rgba(0, 0, 0, 0.15);
+        }
+        .modal-title {
+            font-size: 1.3rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            color: #2c4c6e;
+        }
+        .form-group { margin-bottom: 16px; }
+        .form-row-number {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .step-number {
+            font-weight: 600;
+            color: #9bb5d0;
+            width: 26px;
+            font-size: 0.85rem;
+        }
+        label {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #4a6f8f;
+            display: block;
+            margin-bottom: 4px;
+        }
+        input, select, textarea {
+            width: 100%;
+            background: #ffffffd9;
+            border: 1px solid #e2e8f0;
+            border-radius: 24px;
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            outline: none;
+            font-family: inherit;
+        }
+        .datetime-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+        .datetime-row .date-input { flex: 2; min-width: 120px; }
+        .datetime-row .time-input { flex: 1; min-width: 100px; }
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.7rem;
+            color: #4a6f8f;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .flex-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .photo-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .photo-thumb {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid #ddd;
+        }
+        footer {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.65rem;
+            color: #8a9bb0;
+            padding-bottom: 8px;
+        }
+        .small-note {
+            font-size: 0.65rem;
+            color: #8a9bb0;
+            margin-top: 4px;
+        }
+        .upload-status {
+            font-size: 0.65rem;
+            color: #2a577b;
+            margin-top: 4px;
+        }
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .filter-chip {
+            background: #edf2f7;
+            border-radius: 30px;
+            padding: 5px 12px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            color: #3d6282;
+        }
+        .filter-chip.active {
+            background: #cbdde9;
+            color: #1e405e;
+        }
+        .timeline-item {
+            background: #ffffffcc;
+            border-radius: 18px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            border: 1px solid #eef2f7;
+        }
+        .search-result-item {
+            padding: 10px;
+            border-bottom: 1px solid #eef2f7;
+            cursor: pointer;
+            background: #ffffffcc;
+            border-radius: 18px;
+            margin-bottom: 6px;
+        }
+        .scroll-area::-webkit-scrollbar { width: 4px; }
+        .scroll-area::-webkit-scrollbar-track { background: #eef2f7; border-radius: 4px; }
+        .scroll-area::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="hero">
+        <h1>恋迹 · 时光地图</h1>
+        <div class="subhead">每一次相遇的坐标，都值得被珍藏</div>
+    </div>
+    <div class="map-wrapper glass-card">
+        <div id="mapContainer"></div>
+        <div class="float-buttons">
+            <button id="exportDataBtn" class="btn-soft">📥 导出备份</button>
+            <input type="file" id="importFileInput" accept=".json" style="display:none;">
+            <button id="importDataBtn" class="btn-soft">📤 导入备份</button>
+            <button id="openTimelineBtn" class="btn-soft">📖 时光轴</button>
+            <button id="openNewRecordBtn" class="btn-soft btn-primary">✨ 新约会</button>
+        </div>
+        <div class="map-tip">💖 点击标记 · 重温旧梦</div>
+    </div>
+
+    <div class="two-columns">
+        <div class="left-col">
+            <div class="glass-card recent-card">
+                <div class="section-title">
+                    🕰️ 近期回忆
+                    <button id="addGroupBtn" class="small-btn">+ 新建分组</button>
+                </div>
+                <div id="groupListContainer" class="scroll-area"></div>
+            </div>
+        </div>
+        <div class="right-col">
+            <div class="glass-card challenge-card">
+                <div class="section-title">
+                    🏆 恋爱挑战
+                    <button id="addChallengeBtn" class="small-btn">+ 新挑战</button>
+                </div>
+                <div id="challengeList" class="scroll-area"></div>
+            </div>
+        </div>
+    </div>
+    <footer>选择照片自动上传图床 · 数据本地存储 · 分组可编辑 · 时间可标记不确定</footer>
+</div>
+
+<script>
+    // 模态框HTML（动态添加）
+    const modalHTML = `
+        <div id="fullTimelineModal" class="modal-mask">
+            <div class="modal-glass">
+                <div class="modal-title">📅 时光轴 · 检索回忆</div>
+                <div class="filter-bar">
+                    <span data-type="keyword" class="filter-chip active">🔍 关键字</span>
+                    <span data-type="city" class="filter-chip">🏙️ 城市</span>
+                    <span data-type="date" class="filter-chip">📅 日期</span>
+                    <span data-type="category" class="filter-chip">🏷️ 分类</span>
+                </div>
+                <div id="timelineSearchArea">
+                    <input type="text" id="timelineKeyword" placeholder="地点名 / 观感词" style="display: block; margin-bottom: 10px;">
+                    <input type="text" id="timelineCity" placeholder="城市名" style="display: none; margin-bottom: 10px;">
+                    <input type="date" id="timelineDate" style="display: none; margin-bottom: 10px;">
+                    <select id="timelineCategory" style="display: none; margin-bottom: 10px;"></select>
+                    <div class="flex-row" style="margin-top: 6px;">
+                        <button id="doTimelineSearch" class="small-btn">检索</button>
+                        <button id="resetTimelineSearch" class="small-btn">重置</button>
+                    </div>
+                </div>
+                <div style="max-height: 50vh; overflow-y: auto; margin-top: 1rem;" id="fullTimelineList"></div>
+                <button class="small-btn" id="closeTimelineModal" style="margin-top: 1rem; width: 100%;">关闭</button>
+            </div>
+        </div>
+        <div id="addRecordModal" class="modal-mask">
+            <div class="modal-glass">
+                <div class="modal-title">📍 记录新约会</div>
+                <div class="form-group">
+                    <div class="form-row-number"><span class="step-number">1.</span><label>📅 时间</label></div>
+                    <div class="datetime-row"><input type="date" id="visitDate" class="date-input" required></div>
+                    <div class="datetime-row" style="margin-top: 6px;">
+                        <input type="time" id="visitTime" step="1" class="time-input">
+                        <label class="checkbox-label"><input type="checkbox" id="visitTimeUncertain"> 不确定时刻</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="form-row-number"><span class="step-number">2.</span><label>📍 地点</label></div>
+                    <div class="flex-row">
+                        <input type="text" id="placeSearchInput" placeholder="搜索地点名称" style="flex:3">
+                        <button id="doPlaceSearchBtn" class="small-btn">搜索</button>
+                    </div>
+                    <div id="searchResultsList" style="max-height: 180px; overflow-y: auto; margin-top: 8px; display: none;"></div>
+                    <div id="selectedPlacePreview" style="display: none; background: #eef2f8; border-radius: 20px; padding: 8px 12px; margin-top: 8px;">
+                        <div><strong>已选：</strong><span id="previewPlaceName"></span></div>
+                        <div><span id="previewLng"></span> , <span id="previewLat"></span></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="form-row-number"><span class="step-number">3.</span><label>🏷️ 分类</label></div>
+                    <div class="flex-row">
+                        <select id="selectedPlaceCategory" style="flex:2"></select>
+                        <button id="addCategoryBtn" class="small-btn">➕ 新增</button>
+                        <button id="deleteCategoryBtn" class="small-btn danger-btn">🗑️ 删除</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="form-row-number"><span class="step-number">4.</span><label>📁 分组</label></div>
+                    <div class="flex-row">
+                        <select id="visitGroupSelect" style="flex:2"></select>
+                        <button id="addGroupModalBtn" class="small-btn">➕ 新建分组</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <div class="form-row-number"><span class="step-number">5.</span><label>💬 观感与故事</label></div>
+                    <textarea rows="2" id="visitNote"></textarea>
+                </div>
+                <div class="form-group">
+                    <div class="form-row-number"><span class="step-number">6.</span><label>⭐ 评分 (1-5)</label></div>
+                    <input type="number" id="visitRating" min="1" max="5" value="5" step="1">
+                </div>
+                <div class="form-group">
+                    <div class="form-row-number"><span class="step-number">7.</span><label>📸 照片</label></div>
+                    <input type="file" id="visitPhotoFile" accept="image/*" multiple>
+                    <div id="photoPreview" class="photo-preview"></div>
+                    <div id="uploadStatus" class="upload-status"></div>
+                </div>
+                <div class="form-group">
+                    <div class="form-row-number"><span class="step-number">8.</span><label>🔗 关联挑战打卡</label></div>
+                    <div class="flex-row">
+                        <select id="challengeSelect" style="flex:2"><option value="">不关联</option></select>
+                        <button id="newChallengeFromRecordBtn" class="small-btn">✨ 新建挑战</button>
+                    </div>
+                    <input type="text" id="challengeTaskName" placeholder="打卡内容(关联时必填)">
+                </div>
+                <div class="flex-row" style="justify-content: flex-end; gap:12px; margin-top: 16px;">
+                    <button id="saveNewVisitBtn" class="small-btn" style="background:#cbdde9;">✅ 保存约会</button>
+                    <button id="closeRecordModalBtn" class="small-btn">取消</button>
+                </div>
+            </div>
+        </div>
+        <div id="createGroupModal" class="modal-mask">
+            <div class="modal-glass">
+                <div class="modal-title">➕ 新建分组</div>
+                <div class="form-group"><label>分组名称 *</label><input type="text" id="newGroupName" placeholder="例如：青岛之旅"></div>
+                <div class="form-group"><label>分组简介（选填）</label><textarea rows="2" id="newGroupDesc" placeholder="简单描述这个分组..."></textarea></div>
+                <div class="flex-row" style="justify-content: flex-end; gap:12px;">
+                    <button id="confirmCreateGroupBtn" class="small-btn" style="background:#cbdde9;">创建</button>
+                    <button id="closeCreateGroupBtn" class="small-btn">取消</button>
+                </div>
+            </div>
+        </div>
+        <div id="editGroupModal" class="modal-mask">
+            <div class="modal-glass">
+                <div class="modal-title">✏️ 编辑分组</div>
+                <input type="hidden" id="editGroupId">
+                <div class="form-group"><label>分组名称</label><input type="text" id="editGroupName" placeholder="分组名称"></div>
+                <div class="form-group"><label>分组简介（选填）</label><textarea rows="2" id="editGroupDesc" placeholder="简单描述这个分组..."></textarea></div>
+                <div class="flex-row" style="justify-content: flex-end; gap:12px;">
+                    <button id="saveGroupEditBtn" class="small-btn" style="background:#cbdde9;">保存</button>
+                    <button id="closeGroupEditBtn" class="small-btn">取消</button>
+                </div>
+            </div>
+        </div>
+        <div id="challengeDetailModal" class="modal-mask">
+            <div class="modal-glass">
+                <div class="modal-title" id="challengeDetailTitle">挑战详情</div>
+                <div id="challengeTasksList" style="max-height: 300px; overflow-y: auto; margin-bottom: 1rem;"></div>
+                <div class="form-group">
+                    <label>➕ 新增打卡</label>
+                    <input type="text" id="newTaskContent" placeholder="打卡内容">
+                    <input type="date" id="newTaskDate">
+                    <div class="flex-row">
+                        <input type="text" id="newTaskPlaceName" placeholder="地点名称 (可选)" style="flex:2">
+                        <button id="searchTaskPlaceBtn" class="small-btn">搜索</button>
+                    </div>
+                    <div id="taskSearchResults" style="max-height: 150px; overflow-y: auto; margin-top: 8px; display: none;"></div>
+                    <input type="hidden" id="newTaskLng"><input type="hidden" id="newTaskLat">
+                    <button id="saveNewTaskBtn" class="small-btn" style="margin-top: 8px;">保存打卡</button>
+                </div>
+                <button class="small-btn" id="closeChallengeModal">关闭</button>
+            </div>
+        </div>
+        <div id="detailModal" class="modal-mask">
+            <div class="modal-glass">
+                <div class="modal-title">📖 回忆详情</div>
+                <input type="hidden" id="editingVisitId">
+                <div class="form-group"><label>📍 地点</label><input type="text" id="detailPlaceName" readonly style="background:#f0f3f8;"></div>
+                <div class="form-group"><label>🏷️ 分类</label><select id="detailCategory"></select></div>
+                <div class="form-group">
+                    <label>📅 日期时间</label>
+                    <div class="datetime-row"><input type="date" id="detailDate" class="date-input"></div>
+                    <div class="datetime-row" style="margin-top: 6px;">
+                        <input type="time" id="detailTime" step="1" class="time-input">
+                        <label class="checkbox-label"><input type="checkbox" id="detailTimeUncertain"> 不确定时刻</label>
+                    </div>
+                </div>
+                <div class="form-group"><label>💬 观感 & 故事</label><textarea rows="3" id="detailNote"></textarea></div>
+                <div class="form-group"><label>⭐ 评分 (1-5)</label><input type="number" id="detailRating" min="1" max="5" step="1"></div>
+                <div class="form-group">
+                    <label>📸 照片</label>
+                    <div id="detailPhotosPreview" class="photo-preview"></div>
+                </div>
+                <div class="flex-row" style="justify-content: flex-end; gap:12px;">
+                    <button id="deleteVisitBtn" class="small-btn danger">🗑️ 删除回忆</button>
+                    <button id="saveDetailBtn" class="small-btn" style="background:#cbdde9;">💾 保存修改</button>
+                    <button id="closeDetailModalBtn" class="small-btn">取消</button>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+    // ---------- 数据结构 ----------
+    let places = [];
+    let visits = [];
+    let groups = [];
+    let customCategories = [];
+    let challenges = [];
+    let challengeTasks = [];
+
+    const STORAGE_KEYS = {
+        places: "love_places_final",
+        visits: "love_visits_final",
+        groups: "love_groups_final",
+        categories: "love_categories_final",
+        challenges: "love_challenges_final",
+        tasks: "love_challenge_tasks_final"
+    };
+
+    let map, markers = [], placeSearch = null, geocoder = null, placeSearchReady = false;
+    let currentSelectedPoi = null;
+    let pendingPhotos = [];
+    const PRESET_CATEGORIES = ["美食", "住宿", "景点", "电影院", "游玩"];
+
+    // ImgBB 上传（使用公开测试 Key，每日约100次限额）
+    const IMGBB_API_KEY = "6d207e02198a847aa98d0a2a901485a5";
+    
+    async function uploadToImgBB(file) {
+        return new Promise((resolve, reject) => {
+            const formData = new FormData();
+            formData.append("image", file);
+            fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+                method: "POST",
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success || data.data) {
+                    resolve(data.data.url);
+                } else {
+                    reject(new Error("上传失败: " + (data.error?.message || "未知错误")));
+                }
+            })
+            .catch(error => reject(error));
+        });
+    }
+
+    async function uploadPhoto(file) {
+        const statusDiv = document.getElementById('uploadStatus');
+        statusDiv.textContent = `正在上传 ${file.name}...`;
+        try {
+            const url = await uploadToImgBB(file);
+            statusDiv.textContent = `${file.name} 上传成功！`;
+            return url;
+        } catch (error) {
+            statusDiv.textContent = `${file.name} 上传失败: ${error.message}`;
+            console.error(error);
+            return null;
+        }
+    }
+
+    async function handlePhotoUpload(files) {
+        const photoUrls = [];
+        const statusDiv = document.getElementById('uploadStatus');
+        statusDiv.style.display = 'block';
+        statusDiv.textContent = `开始上传 ${files.length} 张照片...`;
+        for (let i = 0; i < files.length; i++) {
+            const url = await uploadPhoto(files[i]);
+            if (url) photoUrls.push(url);
+        }
+        statusDiv.textContent = `上传完成！成功 ${photoUrls.length}/${files.length} 张`;
+        pendingPhotos = photoUrls;
+        const previewDiv = document.getElementById('photoPreview');
+        previewDiv.innerHTML = '';
+        photoUrls.forEach(url => {
+            const img = document.createElement('img');
+            img.src = url;
+            img.className = 'photo-thumb';
+            previewDiv.appendChild(img);
+        });
+        setTimeout(() => { statusDiv.style.display = 'none'; }, 3000);
+    }
+
+    // 辅助函数
+    function getAllCategories() { return [...PRESET_CATEGORIES, ...customCategories.filter(c => !PRESET_CATEGORIES.includes(c))]; }
+    function updateCategorySelects() {
+        const cats = getAllCategories();
+        const selectNew = document.getElementById('selectedPlaceCategory');
+        if (selectNew) selectNew.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        const detailCat = document.getElementById('detailCategory');
+        if (detailCat) detailCat.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        const timelineCat = document.getElementById('timelineCategory');
+        if (timelineCat) timelineCat.innerHTML = '<option value="">所有分类</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+    function updateGroupSelect() {
+        const select = document.getElementById('visitGroupSelect');
+        if (select) select.innerHTML = '<option value="">未分组</option>' + groups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+    }
+    function updateChallengeSelect() {
+        const select = document.getElementById('challengeSelect');
+        if (select) select.innerHTML = '<option value="">不关联</option>' + challenges.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+    }
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
+    function formatDateTime(datetime, timeUncertain) {
+        if (!datetime) return '';
+        const datePart = datetime.substring(0,10);
+        if (timeUncertain) return `${datePart} --:--`;
+        const timePart = datetime.substring(11,19);
+        return `${datePart} ${timePart}`;
+    }
+
+    // 渲染近期回忆
+    function renderGroupedRecents() {
+        const container = document.getElementById('groupListContainer');
+        if (!container) return;
+        const allGroups = [...groups, { id: '', name: '未分组', description: '' }];
+        let html = '';
+        for (const group of allGroups) {
+            const groupVisits = visits.filter(v => (group.id === '' ? !v.groupId : v.groupId === group.id));
+            html += `<div class="group-item" data-group-id="${group.id}">
+                        <div class="group-header">
+                            <span>📁 ${escapeHtml(group.name)}${group.id ? `<span class="inline-icon edit-group-btn" data-id="${group.id}" title="编辑分组">✏️</span>` : ''}</span>
+                            <div class="group-actions">
+                                ${group.id ? `<button class="delete-group-btn small-btn danger-btn" data-id="${group.id}">🗑️</button>` : ''}
+                                <button class="toggle-group-btn small-btn">▼</button>
+                            </div>
+                        </div>
+                        ${group.description ? `<div class="group-desc">${escapeHtml(group.description)}</div>` : ''}
+                        <div class="group-content">
+                            ${groupVisits.length === 0 ? `<div class="empty-placeholder">✨ 暂无回忆</div>` : 
+                                groupVisits.sort((a,b)=>b.datetime.localeCompare(a.datetime)).slice(0,10).map(v => {
+                                    const place = places.find(p=>p.id===v.placeId);
+                                    const photoHtml = v.photos && v.photos.length ? `<div class="photo-preview">${v.photos.map(p => `<img src="${p}" class="photo-thumb">`).join('')}</div>` : '';
+                                    return `<div class="memory-item" data-visitid="${v.id}">
+                                                <div class="memory-title">${place?.name || '未知地点'} <span class="category-tag">${place?.category||''}</span></div>
+                                                <div class="memory-date">${formatDateTime(v.datetime, v.timeUncertain)} ⭐${v.rating}</div>
+                                                <div class="memory-note">${escapeHtml(v.note.substring(0,50))}</div>
+                                                ${photoHtml}
+                                            </div>`;
+                                }).join('')
+                            }
+                            ${groupVisits.length > 10 ? `<div class="small-note">仅显示最近10条</div>` : ''}
+                        </div>
+                    </div>`;
+        }
+        container.innerHTML = html;
+        bindGroupEvents();
+    }
+
+    function bindGroupEvents() {
+        const container = document.getElementById('groupListContainer');
+        if (!container) return;
+        container.querySelectorAll('.toggle-group-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const groupDiv = e.target.closest('.group-item');
+                const content = groupDiv.querySelector('.group-content');
+                content.classList.toggle('show');
+                e.target.textContent = content.classList.contains('show') ? '▲' : '▼';
+            };
+        });
+        container.querySelectorAll('.edit-group-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const gid = e.target.getAttribute('data-id');
+                const group = groups.find(g => g.id === gid);
+                if (group) {
+                    document.getElementById('editGroupId').value = group.id;
+                    document.getElementById('editGroupName').value = group.name;
+                    document.getElementById('editGroupDesc').value = group.description || '';
+                    document.getElementById('editGroupModal').classList.add('active');
+                }
+            };
+        });
+        container.querySelectorAll('.delete-group-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const gid = e.target.getAttribute('data-id');
+                if (confirm("删除分组会将该分组下的所有约会移到「未分组」，确定吗？")) {
+                    visits.forEach(v => { if (v.groupId === gid) v.groupId = ''; });
+                    groups = groups.filter(g => g.id !== gid);
+                    saveToLocal();
+                    renderGroupedRecents();
+                    updateGroupSelect();
+                }
+            };
+        });
+        container.querySelectorAll('.memory-item').forEach(el => {
+            el.onclick = () => {
+                const vid = el.getAttribute('data-visitid');
+                openVisitDetailModal(vid);
+            };
+        });
+    }
+
+    function renderChallengeList() {
+        const container = document.getElementById('challengeList');
+        if (!challenges.length) {
+            container.innerHTML = '<div style="padding:1rem; text-align:center;">✨ 暂无挑战，点击“+新挑战”创建</div>';
+            return;
+        }
+        container.innerHTML = challenges.map(ch => `
+            <div class="challenge-item" data-challenge-id="${ch.id}">
+                <div class="challenge-title">
+                    <span>🏆 ${escapeHtml(ch.name)}<span class="inline-icon edit-challenge-btn" data-id="${ch.id}" title="编辑挑战名称">✏️</span></span>
+                    <button class="delete-challenge-btn small-btn danger-btn" data-id="${ch.id}">删除</button>
+                </div>
+                <div class="small-note">${challengeTasks.filter(t => t.challengeId === ch.id).length} 个打卡</div>
+            </div>
+        `).join('');
+        bindChallengeEvents();
+    }
+
+    function bindChallengeEvents() {
+        document.querySelectorAll('.challenge-item').forEach(el => {
+            el.onclick = (e) => {
+                if (e.target.classList.contains('delete-challenge-btn') || e.target.classList.contains('edit-challenge-btn')) return;
+                const cid = el.getAttribute('data-challenge-id');
+                openChallengeDetail(cid);
+            };
+        });
+        document.querySelectorAll('.edit-challenge-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const cid = e.target.getAttribute('data-id');
+                const challenge = challenges.find(c => c.id === cid);
+                if (challenge) {
+                    const newName = prompt("编辑挑战名称", challenge.name);
+                    if (newName && newName.trim()) {
+                        challenge.name = newName.trim();
+                        saveToLocal();
+                        renderChallengeList();
+                        updateChallengeSelect();
+                    }
+                }
+            };
+        });
+        document.querySelectorAll('.delete-challenge-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const cid = e.target.getAttribute('data-id');
+                if (confirm('删除挑战会同时删除其下所有打卡记录，确定吗？')) {
+                    challenges = challenges.filter(c => c.id !== cid);
+                    challengeTasks = challengeTasks.filter(t => t.challengeId !== cid);
+                    saveToLocal();
+                    renderChallengeList();
+                    refreshMarkers();
+                }
+            };
+        });
+    }
+
+    function openChallengeDetail(challengeId) {
+        const challenge = challenges.find(c => c.id === challengeId);
+        if (!challenge) return;
+        document.getElementById('challengeDetailTitle').innerText = `📋 ${escapeHtml(challenge.name)}`;
+        const tasks = challengeTasks.filter(t => t.challengeId === challengeId);
+        const tasksDiv = document.getElementById('challengeTasksList');
+        if (tasks.length === 0) tasksDiv.innerHTML = '<div class="small-note">暂无打卡记录</div>';
+        else {
+            tasksDiv.innerHTML = tasks.map(t => {
+                const place = t.placeId ? places.find(p => p.id === t.placeId) : null;
+                const photoHtml = t.photos && t.photos.length ? `<div class="photo-preview">${t.photos.map(p => `<img src="${p}" class="photo-thumb">`).join('')}</div>` : '';
+                return `<div style="background:#f5f7fb; border-radius:18px; padding:10px; margin-bottom:10px;">
+                            <strong>${escapeHtml(t.content)}</strong><br>
+                            📅 ${t.date}<br>
+                            📍 ${place ? place.name : '线上/无地点'}<br>
+                            ${photoHtml}
+                            <button class="delete-task-btn small-btn danger-btn" data-task-id="${t.id}" style="margin-top:6px;">删除打卡</button>
+                        </div>`;
+            }).join('');
+            document.querySelectorAll('.delete-task-btn').forEach(btn => {
+                btn.onclick = () => {
+                    const tid = btn.getAttribute('data-task-id');
+                    if (confirm('删除该打卡记录？')) {
+                        challengeTasks = challengeTasks.filter(t => t.id !== tid);
+                        saveToLocal();
+                        openChallengeDetail(challengeId);
+                        refreshMarkers();
+                    }
+                };
+            });
+        }
+        window.currentChallengeId = challengeId;
+        document.getElementById('newTaskDate').value = new Date().toISOString().slice(0,10);
+        document.getElementById('newTaskContent').value = '';
+        document.getElementById('newTaskPlaceName').value = '';
+        document.getElementById('newTaskLng').value = '';
+        document.getElementById('newTaskLat').value = '';
+        document.getElementById('taskSearchResults').style.display = 'none';
+        document.getElementById('challengeDetailModal').classList.add('active');
+    }
+
+    // 地图相关
+    function getMarkerIcon(type, category) {
+        if (type === 'challenge') return { color: "#FFB347", emoji: "⭐" };
+        const styleMap = {
+            "美食": { color: "#F4A261", emoji: "🍔" },
+            "住宿": { color: "#6C9EBF", emoji: "🏨" },
+            "景点": { color: "#5A9E6E", emoji: "🏞️" },
+            "电影院": { color: "#D96C6C", emoji: "🎬" },
+            "游玩": { color: "#9B6B9E", emoji: "🎡" }
+        };
+        return styleMap[category] || { color: "#9aaebf", emoji: "📍" };
+    }
+
+    function createMarkerForPlace(place, isChallenge = false) {
+        const { color, emoji } = isChallenge ? { color: "#FFB347", emoji: "⭐" } : getMarkerIcon('visit', place.category);
+        const div = document.createElement('div');
+        div.style.backgroundColor = color;
+        div.style.width = '32px';
+        div.style.height = '32px';
+        div.style.borderRadius = '50%';
+        div.style.display = 'flex';
+        div.style.alignItems = 'center';
+        div.style.justifyContent = 'center';
+        div.style.color = 'white';
+        div.style.fontSize = '18px';
+        div.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+        div.style.border = '2px solid white';
+        div.innerText = emoji;
+        const marker = new AMap.Marker({ content: div, anchor: 'center', offset: new AMap.Pixel(0, -16) });
+        marker.setPosition([place.lng, place.lat]);
+        marker.setTitle(isChallenge ? `⭐ 挑战打卡: ${place.name}` : `${place.name} (${place.category})`);
+        marker.setExtData({ placeId: place.id, isChallenge });
+        marker.on('click', () => {
+            if (isChallenge) {
+                const tasks = challengeTasks.filter(t => t.placeId === place.id);
+                let html = `<div><strong>⭐ 打卡地点</strong><br>${escapeHtml(place.name)}<br>相关打卡：${tasks.length}次<br>`;
+                tasks.slice(0,3).forEach(t => html += `📅 ${t.date}: ${escapeHtml(t.content)}<br>`);
+                html += `<button id="viewTasksBtn" style="margin-top:6px;">查看详情</button></div>`;
+                const infoWin = new AMap.InfoWindow({ content: html, offset: new AMap.Pixel(0, -30) });
+                infoWin.open(map, marker.getPosition());
+                setTimeout(() => {
+                    const btn = document.getElementById('viewTasksBtn');
+                    if (btn) btn.onclick = () => { infoWin.close(); alert("请从挑战模块查看详情"); };
+                }, 50);
+            } else {
+                const related = visits.filter(v => v.placeId === place.id);
+                let html = `<div><strong>${escapeHtml(place.name)}</strong><br>✨ ${related.length}次约会<br>`;
+                related.slice(0,3).forEach(v => html += `📅 ${formatDateTime(v.datetime, v.timeUncertain)}: ${escapeHtml(v.note.substring(0,40))}<br>`);
+                html += `<button id="detailBtn_${place.id}" style="margin-top:6px;">全部回忆</button></div>`;
+                const infoWin = new AMap.InfoWindow({ content: html, offset: new AMap.Pixel(0, -30) });
+                infoWin.open(map, marker.getPosition());
+                setTimeout(() => {
+                    const btn = document.getElementById(`detailBtn_${place.id}`);
+                    if (btn) btn.onclick = () => { infoWin.close(); showPlaceAllVisits(place.id); };
+                }, 50);
+            }
+        });
+        return marker;
+    }
+
+    function refreshMarkers() {
+        if (!map) return;
+        markers.forEach(m => map.remove(m));
+        markers = [];
+        const allPlaceIds = new Set();
+        visits.forEach(v => allPlaceIds.add(v.placeId));
+        challengeTasks.forEach(t => { if (t.placeId) allPlaceIds.add(t.placeId); });
+        for (let pid of allPlaceIds) {
+            const place = places.find(p => p.id === pid);
+            if (place && place.lng && place.lat) {
+                const isChallenge = challengeTasks.some(t => t.placeId === pid);
+                const marker = createMarkerForPlace(place, isChallenge);
+                map.add(marker);
+                markers.push(marker);
+            }
+        }
+        if (markers.length) map.setFitView(markers);
+    }
+
+    function showPlaceAllVisits(placeId) {
+        const place = places.find(p => p.id === placeId);
+        const rel = visits.filter(v => v.placeId === placeId);
+        let msg = `<div><h4>📌 ${place.name}</h4><ul>`;
+        rel.forEach(v => msg += `<li><b>${formatDateTime(v.datetime, v.timeUncertain)}</b> ⭐${v.rating}<br>📝 ${escapeHtml(v.note)}</li><hr>`);
+        msg += `</ul><button id="closePopup">关闭</button></div>`;
+        const pop = document.createElement('div');
+        pop.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;border-radius:28px;padding:20px;z-index:2000;max-width:90%;';
+        pop.innerHTML = msg;
+        document.body.appendChild(pop);
+        document.getElementById('closePopup').onclick = () => pop.remove();
+    }
+
+    function saveToLocal() {
+        localStorage.setItem(STORAGE_KEYS.places, JSON.stringify(places));
+        localStorage.setItem(STORAGE_KEYS.visits, JSON.stringify(visits));
+        localStorage.setItem(STORAGE_KEYS.groups, JSON.stringify(groups));
+        localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(customCategories));
+        localStorage.setItem(STORAGE_KEYS.challenges, JSON.stringify(challenges));
+        localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(challengeTasks));
+    }
+
+    function loadData() {
+        places = JSON.parse(localStorage.getItem(STORAGE_KEYS.places) || '[]');
+        visits = JSON.parse(localStorage.getItem(STORAGE_KEYS.visits) || '[]');
+        groups = JSON.parse(localStorage.getItem(STORAGE_KEYS.groups) || '[]');
+        customCategories = JSON.parse(localStorage.getItem(STORAGE_KEYS.categories) || '[]');
+        challenges = JSON.parse(localStorage.getItem(STORAGE_KEYS.challenges) || '[]');
+        challengeTasks = JSON.parse(localStorage.getItem(STORAGE_KEYS.tasks) || '[]');
+        visits.forEach(v => { if (v.timeUncertain === undefined) v.timeUncertain = false; if (!v.photos) v.photos = []; });
+        challengeTasks.forEach(t => { if (!t.photos) t.photos = []; });
+        if (places.length === 0) {
+            places.push({ id: "p1", name: "蓝色港湾", lng: 116.480881, lat: 39.947456, city: "北京", address: "朝阳公园路", category: "游玩" });
+            places.push({ id: "p2", name: "海底捞(望京店)", lng: 116.48529, lat: 39.99552, city: "北京", address: "望京街", category: "美食" });
+            visits.push({ id: "v1", placeId: "p1", datetime: "2025-12-24T19:30:00", timeUncertain: false, note: "圣诞灯光秀", rating: 5, photos: [], groupId: "" });
+            visits.push({ id: "v2", placeId: "p2", datetime: "2026-03-14T18:00:00", timeUncertain: false, note: "他给我剥虾", rating: 5, photos: [], groupId: "" });
+            saveToLocal();
+        }
+        renderGroupedRecents();
+        renderChallengeList();
+        updateCategorySelects();
+        updateGroupSelect();
+        updateChallengeSelect();
+        refreshMarkers();
+    }
+
+    function addPlace(name, lng, lat, city, address, category) {
+        let existing = places.find(p => p.name === name && Math.abs(p.lng - lng) < 0.001);
+        if (existing) return existing.id;
+        const newPlace = { id: 'p' + Date.now() + Math.random().toString(36), name, lng: parseFloat(lng), lat: parseFloat(lat), city, address, category };
+        places.push(newPlace);
+        return newPlace.id;
+    }
+
+    let timelineFilter = { type: 'keyword', value: '', category: '' };
+    function renderFullTimeline() {
+        let filtered = [...visits];
+        const val = timelineFilter.value.trim();
+        const cat = timelineFilter.category;
+        if (val !== '') {
+            if (timelineFilter.type === 'keyword') {
+                filtered = filtered.filter(v => {
+                    const p = places.find(pl=>pl.id===v.placeId);
+                    return (p && p.name.includes(val)) || v.note.includes(val);
+                });
+            } else if (timelineFilter.type === 'city') {
+                filtered = filtered.filter(v => {
+                    const p = places.find(pl=>pl.id===v.placeId);
+                    return p && p.city && p.city.includes(val);
+                });
+            } else if (timelineFilter.type === 'date') {
+                filtered = filtered.filter(v => v.datetime.substring(0,10) === val);
+            }
+        }
+        if (cat && cat !== '') {
+            filtered = filtered.filter(v => {
+                const p = places.find(pl=>pl.id===v.placeId);
+                return p && p.category === cat;
+            });
+        }
+        filtered.sort((a,b)=>b.datetime.localeCompare(a.datetime));
+        const container = document.getElementById('fullTimelineList');
+        if (filtered.length === 0) { container.innerHTML = '<div style="padding:20px;text-align:center;">✨ 没有找到记录</div>'; return; }
+        container.innerHTML = filtered.map(v => {
+            const p = places.find(pl=>pl.id===v.placeId);
+            const photoHtml = v.photos && v.photos.length ? `<div class="photo-preview">${v.photos.map(p => `<img src="${p}" class="photo-thumb">`).join('')}</div>` : '';
+            return `<div class="timeline-item" data-visitid="${v.id}">
+                        <div class="memory-title">${p?.name} <span class="category-tag">${p?.category}</span></div>
+                        <div class="memory-date">${formatDateTime(v.datetime, v.timeUncertain)} ⭐${v.rating}</div>
+                        <div class="memory-note" style="white-space: normal;">${escapeHtml(v.note)}</div>
+                        ${photoHtml}
+                    </div>`;
+        }).join('');
+        document.querySelectorAll('#fullTimelineList .timeline-item').forEach(el => {
+            el.onclick = () => openVisitDetailModal(el.getAttribute('data-visitid'));
+        });
+    }
+
+    function openVisitDetailModal(visitId) {
+        const visit = visits.find(v => v.id === visitId);
+        if (!visit) return;
+        const place = places.find(p => p.id === visit.placeId);
+        if (!place) return;
+        document.getElementById('editingVisitId').value = visit.id;
+        document.getElementById('detailPlaceName').value = place.name;
+        document.getElementById('detailDate').value = visit.datetime.substring(0,10);
+        if (!visit.timeUncertain) {
+            document.getElementById('detailTime').value = visit.datetime.substring(11,19);
+            document.getElementById('detailTimeUncertain').checked = false;
+            document.getElementById('detailTime').disabled = false;
+        } else {
+            document.getElementById('detailTime').value = '';
+            document.getElementById('detailTimeUncertain').checked = true;
+            document.getElementById('detailTime').disabled = true;
+        }
+        document.getElementById('detailNote').value = visit.note;
+        document.getElementById('detailRating').value = visit.rating;
+        const catSelect = document.getElementById('detailCategory');
+        catSelect.value = place.category;
+        const photosPreview = document.getElementById('detailPhotosPreview');
+        photosPreview.innerHTML = (visit.photos || []).map(p => `<img src="${p}" class="photo-thumb">`).join('');
+        document.getElementById('detailModal').classList.add('active');
+    }
+
+    function saveDetail() {
+        const visitId = document.getElementById('editingVisitId').value;
+        const visit = visits.find(v => v.id === visitId);
+        if (!visit) return;
+        const place = places.find(p => p.id === visit.placeId);
+        if (!place) return;
+        const newDate = document.getElementById('detailDate').value;
+        const timeUncertain = document.getElementById('detailTimeUncertain').checked;
+        let newDateTime;
+        if (!newDate) { alert("请填写日期"); return; }
+        if (timeUncertain) {
+            newDateTime = `${newDate}T00:00:00`;
+        } else {
+            const newTime = document.getElementById('detailTime').value;
+            if (!newTime) { alert("请填写时间或勾选“不确定时刻”"); return; }
+            newDateTime = `${newDate}T${newTime}`;
+        }
+        const newNote = document.getElementById('detailNote').value;
+        const newRating = parseInt(document.getElementById('detailRating').value);
+        const newCategory = document.getElementById('detailCategory').value;
+        visit.datetime = newDateTime;
+        visit.timeUncertain = timeUncertain;
+        visit.note = newNote;
+        visit.rating = newRating;
+        if (place.category !== newCategory) {
+            place.category = newCategory;
+            refreshMarkers();
+        }
+        saveToLocal();
+        renderGroupedRecents();
+        refreshMarkers();
+        document.getElementById('detailModal').classList.remove('active');
+        alert("回忆已更新");
+    }
+
+    function deleteVisit() {
+        const visitId = document.getElementById('editingVisitId').value;
+        if (confirm("确定删除这条约会回忆吗？")) {
+            visits = visits.filter(v => v.id !== visitId);
+            saveToLocal();
+            renderGroupedRecents();
+            refreshMarkers();
+            document.getElementById('detailModal').classList.remove('active');
+        }
+    }
+
+    function initMap() {
+        map = new AMap.Map('mapContainer', { zoom: 12, center: [116.397428, 39.90923] });
+        AMap.plugin('AMap.Geolocation', () => {
+            const geolocation = new AMap.Geolocation({ enableHighAccuracy: true, timeout: 10000, zoomToAccuracy: true, buttonPosition: 'RB' });
+            map.addControl(geolocation);
+            geolocation.getCurrentPosition((status, result) => { if (status === 'complete') map.setCenter([result.position.lng, result.position.lat]); });
+        });
+        AMap.plugin(['AMap.Geocoder', 'AMap.PlaceSearch'], () => {
+            geocoder = new AMap.Geocoder();
+            placeSearch = new AMap.PlaceSearch({ pageSize: 15, city: '全国' });
+            placeSearchReady = true;
+        });
+        setTimeout(() => refreshMarkers(), 500);
+    }
+
+    // 事件绑定
+    function bindEvents() {
+        document.getElementById('openTimelineBtn').onclick = () => {
+            renderFullTimeline();
+            document.getElementById('fullTimelineModal').classList.add('active');
+        };
+        document.getElementById('closeTimelineModal').onclick = () => document.getElementById('fullTimelineModal').classList.remove('active');
+        
+        const chips = document.querySelectorAll('#fullTimelineModal .filter-chip');
+        const kwInput = document.getElementById('timelineKeyword');
+        const cityInput = document.getElementById('timelineCity');
+        const dateInput = document.getElementById('timelineDate');
+        const catSelect = document.getElementById('timelineCategory');
+        chips.forEach(chip => {
+            chip.onclick = () => {
+                chips.forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                const type = chip.getAttribute('data-type');
+                kwInput.style.display = type === 'keyword' ? 'block' : 'none';
+                cityInput.style.display = type === 'city' ? 'block' : 'none';
+                dateInput.style.display = type === 'date' ? 'block' : 'none';
+                catSelect.style.display = type === 'category' ? 'block' : 'none';
+                timelineFilter.type = type;
+                timelineFilter.value = '';
+                timelineFilter.category = '';
+                if (type !== 'category') catSelect.value = '';
+                renderFullTimeline();
+            };
+        });
+        document.getElementById('doTimelineSearch').onclick = () => {
+            const type = timelineFilter.type;
+            if (type === 'keyword') timelineFilter.value = kwInput.value;
+            else if (type === 'city') timelineFilter.value = cityInput.value;
+            else if (type === 'date') timelineFilter.value = dateInput.value;
+            else if (type === 'category') timelineFilter.category = catSelect.value;
+            renderFullTimeline();
+        };
+        document.getElementById('resetTimelineSearch').onclick = () => {
+            kwInput.value = ''; cityInput.value = ''; dateInput.value = ''; catSelect.value = '';
+            timelineFilter.value = ''; timelineFilter.category = '';
+            renderFullTimeline();
+        };
+
+        const showCreateGroupModal = () => {
+            document.getElementById('newGroupName').value = '';
+            document.getElementById('newGroupDesc').value = '';
+            document.getElementById('createGroupModal').classList.add('active');
+        };
+        document.getElementById('addGroupBtn').onclick = showCreateGroupModal;
+        document.getElementById('addGroupModalBtn').onclick = showCreateGroupModal;
+        document.getElementById('confirmCreateGroupBtn').onclick = () => {
+            const name = document.getElementById('newGroupName').value.trim();
+            if (!name) { alert("请输入分组名称"); return; }
+            const desc = document.getElementById('newGroupDesc').value.trim();
+            groups.push({ id: 'grp' + Date.now() + Math.random().toString(36), name, description: desc });
+            saveToLocal();
+            renderGroupedRecents();
+            updateGroupSelect();
+            document.getElementById('createGroupModal').classList.remove('active');
+        };
+        document.getElementById('closeCreateGroupBtn').onclick = () => document.getElementById('createGroupModal').classList.remove('active');
+        document.getElementById('saveGroupEditBtn').onclick = () => {
+            const gid = document.getElementById('editGroupId').value;
+            const group = groups.find(g => g.id === gid);
+            if (group) {
+                const newName = document.getElementById('editGroupName').value.trim();
+                if (newName) group.name = newName;
+                group.description = document.getElementById('editGroupDesc').value.trim() || '';
+                saveToLocal();
+                renderGroupedRecents();
+                updateGroupSelect();
+                document.getElementById('editGroupModal').classList.remove('active');
+            }
+        };
+        document.getElementById('closeGroupEditBtn').onclick = () => document.getElementById('editGroupModal').classList.remove('active');
+
+        document.getElementById('visitPhotoFile').addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handlePhotoUpload(Array.from(e.target.files));
+            }
+        });
+
+        document.getElementById('openNewRecordBtn').onclick = () => {
+            document.getElementById('addRecordModal').classList.add('active');
+            document.getElementById('visitDate').value = new Date().toISOString().slice(0,10);
+            document.getElementById('visitTime').value = '';
+            document.getElementById('visitTimeUncertain').checked = false;
+            document.getElementById('visitTime').disabled = false;
+            document.getElementById('visitNote').value = '';
+            document.getElementById('visitRating').value = '5';
+            document.getElementById('visitPhotoFile').value = '';
+            document.getElementById('photoPreview').innerHTML = '';
+            pendingPhotos = [];
+            document.getElementById('challengeTaskName').value = '';
+            updateCategorySelects();
+            updateGroupSelect();
+            updateChallengeSelect();
+            currentSelectedPoi = null;
+            document.getElementById('selectedPlacePreview').style.display = 'none';
+            document.getElementById('searchResultsList').style.display = 'none';
+        };
+        document.getElementById('closeRecordModalBtn').onclick = () => document.getElementById('addRecordModal').classList.remove('active');
+        document.getElementById('doPlaceSearchBtn').onclick = () => {
+            const kw = document.getElementById('placeSearchInput').value.trim();
+            if (!kw || !placeSearchReady) { alert("请输入关键词或等待地图加载"); return; }
+            placeSearch.search(kw, (status, result) => {
+                if (status === 'complete' && result.poiList.pois.length) {
+                    const div = document.getElementById('searchResultsList');
+                    div.innerHTML = '';
+                    result.poiList.pois.slice(0,8).forEach(poi => {
+                        const item = document.createElement('div');
+                        item.className = 'search-result-item';
+                        item.innerHTML = `<div><strong>${escapeHtml(poi.name)}</strong><br>${escapeHtml(poi.address)}</div>`;
+                        item.onclick = () => {
+                            currentSelectedPoi = { name: poi.name, lng: poi.location.lng, lat: poi.location.lat, city: poi.cityname, address: poi.address };
+                            document.getElementById('selectedPlacePreview').style.display = 'block';
+                            document.getElementById('previewPlaceName').innerText = poi.name;
+                            document.getElementById('previewLng').innerText = poi.location.lng.toFixed(6);
+                            document.getElementById('previewLat').innerText = poi.location.lat.toFixed(6);
+                            div.style.display = 'none';
+                        };
+                        div.appendChild(item);
+                    });
+                    div.style.display = 'block';
+                } else alert("未找到地点");
+            });
+        };
+        document.getElementById('addCategoryBtn').onclick = () => {
+            let newCat = prompt("新分类名称");
+            if (newCat && newCat.trim() && !getAllCategories().includes(newCat.trim())) {
+                customCategories.push(newCat.trim());
+                saveToLocal();
+                updateCategorySelects();
+            } else alert("已存在或无效");
+        };
+        document.getElementById('deleteCategoryBtn').onclick = () => {
+            const select = document.getElementById('selectedPlaceCategory');
+            const cat = select.value;
+            if (PRESET_CATEGORIES.includes(cat)) { alert("预设分类不能删除"); return; }
+            if (customCategories.includes(cat)) {
+                if (places.some(p => p.category === cat)) { alert("该分类已被地点使用，无法删除"); return; }
+                customCategories = customCategories.filter(c => c !== cat);
+                saveToLocal();
+                updateCategorySelects();
+            } else alert("无效分类");
+        };
+        document.getElementById('newChallengeFromRecordBtn').onclick = () => {
+            let name = prompt("请输入挑战名称");
+            if (name && name.trim()) {
+                challenges.push({ id: 'ch' + Date.now() + Math.random().toString(36), name: name.trim() });
+                saveToLocal();
+                renderChallengeList();
+                updateChallengeSelect();
+                document.getElementById('challengeSelect').value = challenges[challenges.length-1].id;
+            }
+        };
+        document.getElementById('saveNewVisitBtn').onclick = () => {
+            if (!currentSelectedPoi) { alert("请先搜索并选择一个地点"); return; }
+            const category = document.getElementById('selectedPlaceCategory').value;
+            let date = document.getElementById('visitDate').value;
+            if (!date) { alert("请填写日期"); return; }
+            const timeUncertain = document.getElementById('visitTimeUncertain').checked;
+            let datetime;
+            if (timeUncertain) {
+                datetime = `${date}T00:00:00`;
+            } else {
+                const time = document.getElementById('visitTime').value;
+                if (!time) { alert("请填写时间或勾选“不确定时刻”"); return; }
+                datetime = `${date}T${time}`;
+            }
+            const note = document.getElementById('visitNote').value;
+            const rating = document.getElementById('visitRating').value;
+            const groupId = document.getElementById('visitGroupSelect').value || '';
+            const photos = [...pendingPhotos];
+            let placeId = addPlace(currentSelectedPoi.name, currentSelectedPoi.lng, currentSelectedPoi.lat, currentSelectedPoi.city, currentSelectedPoi.address, category);
+            const newVisit = { id: Date.now() + '-' + Math.random().toString(36), placeId, datetime, timeUncertain, note, rating: parseInt(rating), photos, groupId };
+            visits.push(newVisit);
+            const challengeId = document.getElementById('challengeSelect').value;
+            const taskName = document.getElementById('challengeTaskName').value.trim();
+            if (challengeId && taskName) {
+                challengeTasks.push({ id: Date.now() + '-' + Math.random().toString(36), challengeId, content: taskName, date: datetime.slice(0,10), placeId, photos: [] });
+            }
+            saveToLocal();
+            renderGroupedRecents();
+            renderChallengeList();
+            updateGroupSelect();
+            updateChallengeSelect();
+            refreshMarkers();
+            document.getElementById('addRecordModal').classList.remove('active');
+            alert("约会已保存");
+        };
+        document.getElementById('addChallengeBtn').onclick = () => {
+            let name = prompt("请输入挑战名称");
+            if (name && name.trim()) {
+                challenges.push({ id: 'ch' + Date.now() + Math.random().toString(36), name: name.trim() });
+                saveToLocal();
+                renderChallengeList();
+                updateChallengeSelect();
+            }
+        };
+        document.getElementById('closeChallengeModal').onclick = () => document.getElementById('challengeDetailModal').classList.remove('active');
+        document.getElementById('searchTaskPlaceBtn').onclick = () => {
+            const kw = document.getElementById('newTaskPlaceName').value.trim();
+            if (!kw || !placeSearchReady) return;
+            placeSearch.search(kw, (status, result) => {
+                if (status === 'complete' && result.poiList.pois.length) {
+                    const div = document.getElementById('taskSearchResults');
+                    div.innerHTML = '';
+                    result.poiList.pois.slice(0,5).forEach(poi => {
+                        const item = document.createElement('div');
+                        item.className = 'search-result-item';
+                        item.innerHTML = `<div><strong>${escapeHtml(poi.name)}</strong><br>${escapeHtml(poi.address)}</div>`;
+                        item.onclick = () => {
+                            document.getElementById('newTaskPlaceName').value = poi.name;
+                            document.getElementById('newTaskLng').value = poi.location.lng;
+                            document.getElementById('newTaskLat').value = poi.location.lat;
+                            div.style.display = 'none';
+                        };
+                        div.appendChild(item);
+                    });
+                    div.style.display = 'block';
+                } else alert("未找到地点");
+            });
+        };
+        document.getElementById('saveNewTaskBtn').onclick = () => {
+            const content = document.getElementById('newTaskContent').value.trim();
+            const date = document.getElementById('newTaskDate').value;
+            let placeName = document.getElementById('newTaskPlaceName').value.trim();
+            const lng = document.getElementById('newTaskLng').value;
+            const lat = document.getElementById('newTaskLat').value;
+            if (!content || !date) { alert("请填写打卡内容和日期"); return; }
+            let placeId = null;
+            if (placeName) {
+                if (!lng || !lat) { alert("请搜索并选择有效地点"); return; }
+                placeId = addPlace(placeName, parseFloat(lng), parseFloat(lat), "", "", "景点");
+            }
+            challengeTasks.push({ id: Date.now() + '-' + Math.random().toString(36), challengeId: window.currentChallengeId, content, date, placeId, photos: [] });
+            saveToLocal();
+            refreshMarkers();
+            renderChallengeList();
+            openChallengeDetail(window.currentChallengeId);
+            alert("打卡已添加");
+        };
+        document.getElementById('closeDetailModalBtn').onclick = () => document.getElementById('detailModal').classList.remove('active');
+        document.getElementById('saveDetailBtn').onclick = saveDetail;
+        document.getElementById('deleteVisitBtn').onclick = deleteVisit;
+
+        const timeUncertainCheckbox = document.getElementById('visitTimeUncertain');
+        const timeInput = document.getElementById('visitTime');
+        if (timeUncertainCheckbox && timeInput) {
+            timeUncertainCheckbox.onchange = () => {
+                timeInput.disabled = timeUncertainCheckbox.checked;
+                if (timeUncertainCheckbox.checked) timeInput.value = '';
+            };
+        }
+        const detailTimeUncertain = document.getElementById('detailTimeUncertain');
+        const detailTimeInput = document.getElementById('detailTime');
+        if (detailTimeUncertain && detailTimeInput) {
+            detailTimeUncertain.onchange = () => {
+                detailTimeInput.disabled = detailTimeUncertain.checked;
+                if (detailTimeUncertain.checked) detailTimeInput.value = '';
+            };
+        }
+
+        document.getElementById('exportDataBtn').onclick = () => {
+            const data = { places, visits, groups, customCategories, challenges, challengeTasks };
+            const str = JSON.stringify(data, null, 2);
+            const blob = new Blob([str], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `love_backup_${new Date().toISOString().slice(0,19)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+        document.getElementById('importDataBtn').onclick = () => document.getElementById('importFileInput').click();
+        document.getElementById('importFileInput').onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (data.places) places = data.places;
+                    if (data.visits) visits = data.visits;
+                    if (data.groups) groups = data.groups;
+                    if (data.customCategories) customCategories = data.customCategories;
+                    if (data.challenges) challenges = data.challenges;
+                    if (data.challengeTasks) challengeTasks = data.challengeTasks;
+                    visits.forEach(v => { if (v.timeUncertain === undefined) v.timeUncertain = false; if (!v.photos) v.photos = []; });
+                    challengeTasks.forEach(t => { if (!t.photos) t.photos = []; });
+                    saveToLocal();
+                    renderGroupedRecents();
+                    renderChallengeList();
+                    updateCategorySelects();
+                    updateGroupSelect();
+                    updateChallengeSelect();
+                    refreshMarkers();
+                    alert("导入成功！");
+                } catch (err) { alert("文件解析失败：" + err.message); }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        };
+    }
+
+    window.onload = () => {
+        loadData();
+        if (typeof AMap !== 'undefined') initMap();
+        else alert("高德地图API加载失败，请检查网络");
+        bindEvents();
+    };
+</script>
+</body>
+</html>
